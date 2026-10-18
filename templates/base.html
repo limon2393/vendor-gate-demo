@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ site_name }}{% endblock %}</title>
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body data-admin="{{ '1' if is_admin else '0' }}">
+{% if user and not user.must_change %}
+{% set p = request.path %}
+<header class="top {{ 'admin' if is_admin }}">
+  <div class="logo">{{ site_name }}<small>{{ 'Control room' if is_admin else 'Security' }}</small></div>
+  <nav>
+    {% if is_admin %}<a href="{{ url_for('admin_home') }}" class="{{ 'on' if p == '/admin' }}">Control room</a>{% endif %}
+    <a href="{{ url_for('desk') }}" class="{{ 'on' if p == '/desk' }}">Security desk</a>
+    <a href="{{ url_for('register') }}" class="{{ 'on' if p == '/register' or p == '/vendors/new' }}">{{ 'Register / renew' if not is_admin else 'Pre-register / renew' }}</a>
+    <a href="{{ url_for('vendors') }}" class="{{ 'on' if p.startswith('/vendors') and p != '/vendors/new' }}">Vendors</a>
+    {% if demo %}<a href="{{ url_for('demo_page') }}" class="demo-link {{ 'on' if p == '/demo' }}">Demo terminals</a>{% endif %}
+    {% if is_admin %}
+    <a href="{{ url_for('companies') }}" class="{{ 'on' if p.startswith('/companies') }}">Companies &amp; limits</a>
+    <a href="{{ url_for('locations') }}" class="{{ 'on' if p.startswith('/locations') }}">Locations</a>
+    <a href="{{ url_for('reports') }}" class="{{ 'on' if p.startswith('/reports') }}">Reports</a>
+    <a href="{{ url_for('users') }}" class="{{ 'on' if p.startswith('/users') }}">Users</a>
+    <a href="{{ url_for('terminals_page') }}" class="{{ 'on' if p.startswith('/terminals') }}">Terminals</a>
+    {% endif %}
+  </nav>
+  <div class="who"><span>{{ user.full_name }}</span>
+    <a href="{{ url_for('password') }}">Password</a><a href="{{ url_for('logout') }}">Log out</a></div>
+</header>
+{% if demo %}<div class="demo-banner">Demo system · simulated face terminals · sample data</div>{% endif %}
+{% endif %}
+<main>
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, m in msgs %}<div class="flash {{ cat }}">{{ m }}</div>{% endfor %}
+  {% endwith %}
+  {% block body %}{% endblock %}
+</main>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

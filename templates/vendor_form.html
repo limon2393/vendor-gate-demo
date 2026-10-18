@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Register vendor' if mode == 'new' else v.label }} · {{ site_name }}{% endblock %}
+{% block body %}
+<h1>{% if mode == 'new' %}{{ 'Pre-register vendor' if is_admin else 'Register vendor (on spot)' }}
+  {% else %}{{ v.label }} <span class="vid" style="font-size:18px">ID {{ v.vid }}</span>{% endif %}</h1>
+
+{% if mode == 'edit' %}
+<div class="toolbar">
+  {% if v.status == 'active' %}<span class="tag ok">Active</span>{% elif v.status == 'expired' %}<span class="tag warn">Expired</span>{% else %}<span class="tag bad">Removed</span>{% endif %}
+  {% if problem %}<span class="tag bad">{{ problem }}</span>{% endif %}
+  {% for o in owed %}<span class="tag bad">Card {{ o.card_no }} not returned ({{ o.visit_date }})</span>{% endfor %}
+  {% if open_visit %}<span class="tag info">Visit open: {{ open_visit.status }}{% if open_visit.card_no %} · card {{ open_visit.card_no }}{% endif %}</span>{% endif %}
+  {% for s in syncs %}
+    <span class="tag {{ 'ok' if s.state == 'ok' and not s.error else ('warn' if s.state == 'ok' else 'bad') }}" title="{{ s.error or '' }}">
+      {{ term_names.get(s.terminal, s.terminal) }}: {{ 'saved' if s.state == 'ok' else s.state }}</span>
+  {% endfor %}
+  <span class="spacer"></span>
+  {% if not open_visit and not problem and v.has_photo %}
+    <button type="button" class="btn green sm" data-checkin="{{ v.id }}" data-name="{{ v.label }}">Check in now (manual)</button>
+  {% endif %}
+  <form method="post" action="{{ url_for('vendor_sync', vendor_id=v.id) }}">{{ csrf_field() }}<button class="btn ghost sm">Send to terminals again</button></form>
+  {% if is_admin %}
+    {% if v.status != 'removed' %}
+    <form method="post" action="{{ url_for('vendor_remove', vendor_id=v.id) }}" data-confirm="Remove access for {{ v.label }}? Terminals will deny this person. The record and photo are kept.">{{ csrf_field() }}<button class="btn red sm">Remove access</button></form>
+    {% else %}
+    <form method="post" action="{{ url_for('vendor_restore', vendor_id=v.id) }}">{{ csrf_field() }}<button class="btn ghost sm">Restore access</button></form>
+    {% endif %}
+  {% endif %}
+</div>
+{% for s in syncs if s.error %}<div class="flash error small">{{ term_names.get(s.terminal, s.terminal) }}: {{ s.error }}</div>{% endfor %}
+{% endif %}
+
+{% if not companies %}<div class="flash error">No active companies. {% if is_admin %}<a href="{{ url_for('companies') }}">Add companies first.</a>{% else %}Ask the control room to add the company.{% endif %}</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" id="vform" autocomplete="off"
+      data-need-photo="{{ '1' if mode == 'new' else '0' }}" data-autostart="0">
+{{ csrf_field() }}
+<div class="form-layout">
+  <div class="panel">
+    <fieldset><legend>Vendor</legend>
+      <div class="grid2">
+        <div class="field"><label>Name</label><input name="name" maxlength="60" value="{{ v.name or '' }}" data-min2></div>
+        <div class="field"><label>Company</label>
+          <select name="company_id" data-min2>
+            <option value="">- none -</option>
+            {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if v.company_id == c.id }}>{{ c.name }}{{ '' if c.active else ' (inactive)' }}</option>{% endfor %}
+          </select></div>
+        <div class="field"><label>Contact number</label>
+          <input name="phone" maxlength="20" inputmode="tel" value="{{ v.phone or '' }}" data-min2></div>
+        <div class="field"><label>NID</label>
+          <input name="nid" maxlength="20" inputmode="numeric" pattern="[0-9 \-]{10,20}" value="{{ v.nid or '' }}" data-min2></div>
+      </div>
+      <div class="min2 small" id="min2">At least 2 of 4</div>
+    </fieldset>
+    <fieldset><legend>GP employee (who requested access)</legend>
+      <div class="grid3">
+        <div class="field"><label>Name *</label><input name="gp_emp_name" required maxlength="60" value="{{ v.gp_emp_name or '' }}"></div>
+        <div class="field"><label>Employee ID *</label><input name="gp_emp_id" required maxlength="20" value="{{ v.gp_emp_id or '' }}"></div>
+        <div class="field"><label>Contact number *</label><input name="gp_emp_phone" required maxlength="20" inputmode="tel" value="{{ v.gp_emp_phone or '' }}"></div>
+      </div>
+    </fieldset>
+    <fieldset id="respfs"><legend>Responsible vendor <span class="legend-note" id="respnote">{{ 'required - no company above' if not v.company_id else 'if brought by another vendor' }}</span></legend>
+      <div class="grid3">
+        <div class="field"><label>Name</label><input name="resp_name" maxlength="60" value="{{ v.resp_name or '' }}"></div>
+        <div class="field"><label>Contact number</label><input name="resp_phone" maxlength="20" inputmode="tel" value="{{ v.resp_phone or '' }}"></div>
+        <div class="field"><label>Company</label>
+          <select name="resp_company_id">
+            <option value="">- choose -</option>
+            {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if v.resp_company_id == c.id }}>{{ c.name }}{{ '' if c.active else ' (inactive)' }}</option>{% endfor %}
+          </select></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Location &amp; Floors</legend>
+      <div class="field loc-field"><label for="locsel">Location *</label>
+        <select name="location_id" id="locsel" required data-floors="{{ locations_json }}">
+          {% for l in locations %}<option value="{{ l.id }}" {{ 'selected' if v.location_id == l.id }}>{{ l.name }}{{ '' if l.active else ' (inactive)' }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="field" id="floorfield"><label>Floors *</label>
+        <div class="chips" id="floorchips" data-selected="{{ sel_floors|join('|') }}"></div>
+      </div>
+    </fieldset>
+    <fieldset><legend>Access validity</legend>
+      <div class="grid2">
+        <div class="field"><label>Valid from *</label><input name="valid_from" type="date" required min="{{ min_from }}" value="{{ v.valid_from or '' }}" data-today="{{ today_iso }}"></div>
+        <div class="field"><label>Valid to *</label><input name="valid_to" type="date" required min="{{ min_to }}" value="{{ v.valid_to or '' }}">
+          <div class="small" style="margin-top:6px">Quick set: <a href="#" data-m="0">today only</a> · <a href="#" data-m="1">1 month</a> ·
+            <a href="#" data-m="2">2 months</a> · <a href="#" data-m="3">3 months</a></div></div>
+        <div class="field"><label>Daily access from *</label><input name="time_from" type="time" required value="{{ v.time_from or '' }}"></div>
+        <div class="field"><label>Daily access to *</label><input name="time_to" type="time" required value="{{ v.time_to or '' }}"></div>
+      </div>
+    </fieldset>
+    <div class="field"><label>Remarks / approval reference (e-mail or SMS)</label><textarea name="notes" rows="2" maxlength="500">{{ v.notes or '' }}</textarea></div>
+    <button class="btn lg">{{ 'Register & send to terminals' if mode == 'new' else 'Save & send to terminals' }}</button>
+    {% if mode == 'edit' %}<span class="muted small" style="margin-left:10px">Last change {{ v.updated_at }} by {{ v.updated_by }}</span>{% endif %}
+  </div>
+
+  <div class="panel camwrap">
+    <h2 style="margin:0">Face photo {{ '*' if mode == 'new' }}</h2>
+    <div class="cam">
+      {% if mode == 'edit' and v.has_photo %}<img id="preview" src="{{ url_for('photo', vid=v.vid) }}?v={{ v.photo_ver }}" alt="">
+      {% else %}<img id="preview" style="display:none" alt=""><div class="hint" id="camhint">No photo yet</div>{% endif %}
+      <video id="video" autoplay playsinline muted style="display:none"></video>
+      <div class="guide" id="guide" style="display:none"></div>
+    </div>
+    <select id="camSelect" style="display:none" title="Choose camera"></select>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      {% if capture_name %}<button type="button" class="btn" id="termCap" style="width:100%">📷 Capture from {{ capture_name }}</button>{% endif %}
+      <button type="button" class="btn ghost sm" id="startCam">Use PC camera</button>
+      <button type="button" class="btn" id="snap" style="display:none">Capture</button>
+      <button type="button" class="btn ghost" id="retake" style="display:none">Retake</button>
+      {% if can_upload %}
+      <label class="btn ghost" style="margin:0;color:var(--brand-2);font-size:15px;font-weight:400">Upload photo
+        <input type="file" name="photo_file" id="file" accept="image/jpeg,image/png" hidden></label>
+      {% endif %}
+    </div>
+    <input type="hidden" name="photo_data" id="photo_data">
+    
+  </div>
+</div>
+</form>
+
+{% if mode == 'edit' and visits %}
+<div class="panel" style="margin-top:20px">
+  <h2>Visits</h2>
+  <div style="overflow-x:auto"><table>
+    <thead><tr><th>Date</th><th>Location</th><th>Check-in</th><th>Card</th><th>Issued</th><th>Gate</th><th>Check-out</th><th>Returned</th><th>Status</th></tr></thead>
+    {% for r in visits %}
+    <tr><td>{{ r.visit_date }}</td><td class="small">{{ r.location or '' }}{% if r.floors %}<div class="muted">{{ r.floors }}</div>{% endif %}</td><td>{{ r.checkin_at[11:16] }} <span class="muted small">{{ r.checkin_method }}</span></td>
+      <td>{{ r.card_no or '–' }}</td><td>{{ (r.card_issued_at or '')[11:16] }}</td><td>{{ (r.gate_entry_at or '')[11:16] }}</td>
+      <td>{{ (r.checkout_scan_at or '')[11:16] }} <span class="muted small">{{ r.checkout_method or '' }}</span></td>
+      <td>{{ (r.returned_at or '')[11:16] }}</td>
+      <td>{{ r.status }}{% if r.overstay %} <span class="tag bad">overstay</span>{% endif %}{% if r.card_missing %} <span class="tag bad">card not returned</span>{% if r.card_recovered_at %} <span class="tag ok">recovered</span>{% endif %}{% endif %}</td></tr>
+    {% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='camera.js') }}"></script><script src="{{ url_for('static', filename='vendorform.js') }}"></script>{% endblock %}

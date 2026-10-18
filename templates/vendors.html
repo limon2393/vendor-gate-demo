@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Vendors · {{ site_name }}{% endblock %}
+{% block body %}
+<h1>Vendors</h1>
+<div class="toolbar">
+  <div class="tabs">
+    {% for key, label in [('active','Active'),('expired','Expired'),('removed','Removed'),('all','All')] %}
+      <a href="?show={{ key }}&q={{ q }}{{ '&company=%d' % company if company }}" class="{{ 'on' if show == key }}">{{ label }}{% if key != 'all' %} ({{ counts.get(key, 0) }}){% endif %}</a>
+    {% endfor %}
+  </div>
+  <form style="display:flex;gap:8px">
+    <input type="hidden" name="show" value="{{ show }}">
+    <input name="q" value="{{ q }}" placeholder="Contact no., name, NID, ID, GP employee…">
+    <select name="company"><option value="">All companies</option>
+      {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if company == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+    <button class="btn ghost">Search</button>
+  </form>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('register') }}">+ Register / renew</a>
+</div>
+<div class="panel" style="padding:0;overflow-x:auto">
+<table>
+  <thead><tr><th>ID</th><th>Vendor</th><th>Contact / NID</th><th>Location</th><th>GP employee</th><th>Validity</th><th>Hours</th><th>Terminals</th><th></th></tr></thead>
+  {% for v in rows %}
+  <tr>
+    <td><span class="vid">{{ v.vid }}</span></td>
+    <td><div class="who-cell">{% if v.has_photo %}<img class="thumb" src="{{ url_for('photo', vid=v.vid) }}?v={{ v.photo_ver }}" loading="lazy" alt="">{% else %}<div class="noimg">{{ v.label[0] }}</div>{% endif %}
+      <div><b>{{ v.label }}</b><div class="muted small">{{ v.company or '–' }}{% if v.resp_name %} · by {{ v.resp_name }}{% endif %}</div></div></div></td>
+    <td>{{ v.phone or '–' }}{% if v.nid %}<div class="muted small">NID {{ v.nid }}</div>{% endif %}</td>
+    <td class="small">{{ v.location }}{% if v.floors %}<div class="muted">{{ v.floors }}</div>{% endif %}</td>
+    <td class="small">{{ v.gp_emp_name }} <span class="muted">({{ v.gp_emp_id }})</span><br>{{ v.gp_emp_phone }}</td>
+    <td class="small">{{ v.valid_from }} → <b>{{ v.valid_to }}</b>
+      {% if v.status == 'active' and v.valid_to <= soon %}<br><span class="tag warn">Expires soon</span>{% endif %}
+      {% if v.status == 'expired' %}<br><span class="tag warn">Expired</span>{% elif v.status == 'removed' %}<br><span class="tag bad">Removed</span>{% endif %}</td>
+    <td class="small">{{ v.time_from }}–{{ v.time_to }}</td>
+    <td>{% set ss = syncs.get(v.id, []) %}
+      {% if not ss %}<span class="tag warn">Pending</span>
+      {% elif ss|selectattr('state', 'ne', 'ok')|list %}<span class="tag bad" title="{{ ss|map(attribute='error')|select|join(' | ') }}">Failed</span>
+      {% else %}<span class="tag ok">Saved</span>{% endif %}</td>
+    <td><a class="btn ghost sm" href="{{ url_for('vendor_edit', vendor_id=v.id) }}">Open</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9"><div class="empty">No vendors here.</div></td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

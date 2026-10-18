@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ site_name }}{% endblock %}
+{% block body %}
+<div class="login">
+  <h1 style="text-align:center">{{ site_name }}</h1>
+  <form method="post" class="panel" autocomplete="off">{{ csrf_field() }}
+    <div class="field"><label>User name</label><input name="username" autofocus required maxlength="40"></div>
+    <div class="field"><label>Password</label><input name="password" type="password" required></div>
+    <button class="btn lg" style="width:100%">Log in</button>
+  </form>
+  {% if https %}
+  <p class="small" style="text-align:center"><a href="{{ url_for('cert_download') }}">Download certificate</a></p>
+  {% endif %}
+</div>
+{% endblock %}

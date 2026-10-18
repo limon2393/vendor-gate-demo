@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Companies · {{ site_name }}{% endblock %}
+{% block body %}
+<h1>Companies</h1>
+
+<div class="grid2" style="gap:16px;align-items:start">
+  <form method="post" class="panel" autocomplete="off">{{ csrf_field() }}
+    <h2>Add company</h2>
+    <div class="field"><label>Company name</label><input name="name" required maxlength="80"></div>
+    <div class="grid2">
+      <div class="field"><label>Daily limit (people)</label><input name="daily_limit" type="number" min="1" placeholder="No limit"></div>
+      <div class="field"><label>Monthly limit (person-days)</label><input name="monthly_limit" type="number" min="1" placeholder="No limit"></div>
+    </div>
+    <button class="btn">Add</button>
+  </form>
+  <form method="post" action="{{ url_for('companies_bulk') }}" class="panel" autocomplete="off">{{ csrf_field() }}
+    <h2>Add several</h2>
+    <div class="field"><label>One company per line</label><textarea name="names" rows="5" required></textarea></div>
+    <button class="btn ghost">Add all (no limit)</button>
+  </form>
+</div>
+
+<div class="toolbar" style="margin-top:16px">
+  <div class="tabs">
+    <a href="?show=all" class="{{ 'on' if show == 'all' }}">All ({{ counts.all }})</a>
+    <a href="?show=limited" class="{{ 'on' if show == 'limited' }}">With limit ({{ counts.limited }})</a>
+    <a href="?show=inactive" class="{{ 'on' if show == 'inactive' }}">Inactive ({{ counts.inactive }})</a>
+  </div>
+</div>
+<div class="panel" style="padding:0;overflow-x:auto">
+<table>
+  <thead><tr><th>Company</th><th>Limit</th><th class="num">Daily limit</th><th class="num">Today</th><th class="num">Monthly limit</th><th class="num">This month</th>
+    <th class="num">Vendors</th><th>Active</th><th></th></tr></thead>
+  {% for r in rows %}
+  {% set limited = r.daily_limit or r.monthly_limit %}
+  <tr>
+    <td><form id="co{{ r.id }}" method="post" action="{{ url_for('company_edit', cid=r.id) }}">{{ csrf_field() }}</form>
+      <input form="co{{ r.id }}" name="name" value="{{ r.name }}" maxlength="80" required></td>
+    <td>{% if limited %}<span class="tag warn">Limited</span>{% else %}<span class="tag grey">No limit</span>{% endif %}</td>
+    <td class="num"><input form="co{{ r.id }}" name="daily_limit" type="number" min="1" value="{{ r.daily_limit or '' }}" placeholder="No limit" style="width:110px"></td>
+    <td class="num">{% if r.daily_limit and r.today >= r.daily_limit %}<span class="tag bad">{{ r.today }} FULL</span>{% else %}{{ r.today }}{% endif %}</td>
+    <td class="num"><input form="co{{ r.id }}" name="monthly_limit" type="number" min="1" value="{{ r.monthly_limit or '' }}" placeholder="No limit" style="width:120px"></td>
+    <td class="num">{% if r.monthly_limit and r.month >= r.monthly_limit %}<span class="tag bad">{{ r.month }} FULL</span>{% else %}{{ r.month }}{% endif %}</td>
+    <td class="num"><a href="{{ url_for('vendors', company=r.id, show='active') }}">{{ r.vendors }}</a></td>
+    <td><input form="co{{ r.id }}" type="checkbox" name="active" value="1" {{ 'checked' if r.active }}></td>
+    <td><button form="co{{ r.id }}" class="btn ghost sm">Save</button></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9"><div class="empty">No companies.</div></td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endblock %}

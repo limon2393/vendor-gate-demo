@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Control room · {{ site_name }}{% endblock %}
+{% block body %}
+{% if no_company %}<div class="flash error">No companies yet. <a href="{{ url_for('companies') }}">Add the vendor companies and their limits</a> before registering vendors.</div>{% endif %}
+{% if failed %}<div class="flash error">{{ failed }} vendor(s) could not be written to a terminal. <a href="{{ url_for('vendors', show='all') }}">See vendors</a> · retried automatically every minute.</div>{% endif %}
+<div class="deskbar">
+  <div class="stat"><b id="s-checkins">–</b><span>Check-ins today</span></div>
+  <div class="stat"><b id="s-inside">–</b><span>Inside now</span></div>
+  <div class="stat"><b id="s-overstay">–</b><span>Overstaying</span></div>
+  <div class="stat"><b id="s-returned">–</b><span>Checked out today</span></div>
+  <div class="stat"><span>Terminals · <span id="clock"></span></span><div class="terms" id="terms" style="margin-top:6px"></div></div>
+  <div class="stat" style="display:flex;justify-content:space-between;align-items:center">
+    <div><span>Quick actions</span><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+      <a class="btn sm" href="{{ url_for('register') }}">Pre-register vendor</a>
+      <a class="btn ghost sm" href="{{ url_for('reports') }}">Today's register</a></div></div>
+    <div class="bell" style="position:relative">
+      <button class="btn ghost" id="bell" type="button">🔔</button>
+      <span class="count" id="bell-n" style="display:none">0</span>
+      <div class="notes" id="notes"></div>
+    </div>
+  </div>
+</div>
+<div class="desk">
+  <section>
+    <div class="panel">
+      <h2>Overstaying <span class="tag bad" id="overCount">0</span></h2>
+      <div id="overstay"></div>
+    </div>
+    <div class="panel">
+      <h2>Inside the building <span class="tag info" id="insideCount">0</span></h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Card</th><th>Vendor</th><th>Hours</th><th>Issued</th><th>Gate</th><th>Status</th><th></th></tr></thead>
+        <tbody id="onsite"></tbody>
+      </table></div>
+      <div id="onsiteEmpty" class="empty" style="margin-top:10px">Nobody inside.</div>
+    </div>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>Company limits <a class="btn ghost sm" href="{{ url_for('companies') }}" style="margin-left:auto">Edit limits</a></h2>
+      <table><thead><tr><th>Company</th><th class="num">Today</th><th></th><th class="num">This month</th><th></th></tr></thead>
+        <tbody id="companies"></tbody></table>
+    </div>
+    <div class="panel" id="unretPanel">
+      <h2>Cards not returned <span class="tag bad" id="unretCount">0</span></h2>
+      <div id="unreturned"></div>
+    </div>
+    <div class="panel">
+      <h2>Access expiring in 7 days</h2>
+      {% if expiring %}<table>
+        {% for v in expiring %}<tr><td><span class="vid">{{ v.vid }}</span> <a href="{{ url_for('vendor_edit', vendor_id=v.id) }}">{{ v.label }}</a>
+          <div class="muted small">{{ v.company }} · GP: {{ v.gp_emp_name }}</div></td><td class="small">{{ v.valid_to }}</td></tr>{% endfor %}
+      </table>{% else %}<div class="muted small">Nothing expiring this week.</div>{% endif %}
+    </div>
+    <div class="panel">
+      <h2>Terminal activity</h2>
+      <ul class="feed" id="feed"></ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='desk.js') }}"></script>{% endblock %}

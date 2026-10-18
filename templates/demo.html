@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Demo terminals · {{ site_name }}{% endblock %}
+{% block body %}
+<div class="toolbar">
+  <h1 style="margin:0">Demo terminals</h1>
+  <span class="spacer"></span>
+  <a class="btn ghost" href="{{ url_for('desk') }}" target="_blank" rel="noopener">Open Security desk ↗</a>
+  {% if is_admin %}
+  <form method="post" action="{{ url_for('demo_reset') }}" data-confirm="Reset the demo? All registrations and visits are deleted and the sample data is loaded again.">{{ csrf_field() }}
+    <button class="btn red">Reset demo data</button></form>
+  {% endif %}
+</div>
+
+<ol class="demo-steps">
+  <li><b>Desk terminal</b> on a vendor</li>
+  <li>Security desk: type a card no. → <b>Issue card</b></li>
+  <li><b>Gate terminal</b> → door opens</li>
+  <li><b>Skip {{ checkout_gap }} min</b>, then <b>Desk terminal</b> again</li>
+  <li>Security desk: <b>Card received</b></li>
+</ol>
+
+<div class="demo-grid">
+  <div class="demo-terms">
+    {% for t in terms %}
+    <div class="device" data-term="{{ t.key }}">
+      <div class="device-head">{{ t.name }} <span class="muted small">{{ 'security desk' if t.role != 'gate' else 'vendor gate' }}</span></div>
+      <div class="device-screen" data-screen="{{ t.key }}"><span class="msg">…</span><span class="at"></span></div>
+      <button type="button" class="btn ghost sm" data-scan="{{ t.key }}" data-vid="unknown">Unknown face</button>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="panel" style="padding:0;overflow-x:auto">
+    <table class="demo-table">
+      <thead><tr><th>Vendor</th><th>Location</th><th>Status</th><th>Show face at</th></tr></thead>
+      {% for v in rows %}
+      {% set o = open_.get(v.id) %}
+      <tr>
+        <td><div class="who-cell">{% if v.has_photo %}<img class="thumb" src="{{ url_for('photo', vid=v.vid) }}?v={{ v.photo_ver }}" alt="">{% else %}<div class="noimg">{{ v.label[0] }}</div>{% endif %}
+          <div><b>{{ v.label }}</b> <span class="vid">{{ v.vid }}</span><div class="muted small">{{ v.company or '–' }}{% if v.status == 'expired' %} · <span class="tag warn">expired</span>{% endif %}</div></div></div></td>
+        <td class="small">{{ v.location }}<div class="muted">{{ v.floors }}</div></td>
+        <td data-status="{{ v.id }}"></td>
+        <td style="white-space:nowrap">
+          {% for t in terms %}<button type="button" class="btn sm {{ 'ghost' if t.role == 'gate' }}" data-scan="{{ t.key }}" data-vid="{{ v.vid }}">{{ 'Gate terminal' if t.role == 'gate' else 'Desk terminal' }}</button> {% endfor %}
+          <button type="button" class="btn ghost sm" data-skip="{{ v.id }}" hidden>Skip {{ checkout_gap }} min</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4"><div class="empty">No vendors. Register one, or reset the demo data.</div></td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='demo.js') }}"></script>{% endblock %}

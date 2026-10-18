@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Terminals · {{ site_name }}{% endblock %}
+{% block body %}
+<h1>Face terminals</h1>
+<div class="grid2" style="gap:16px">
+{% for c in cards %}
+  <div class="panel">
+    <h2>{{ c.t.name }} <span class="tag info">{{ c.role_label }}</span>
+      {% if c.err %}<span class="tag bad">Not connected</span>{% else %}<span class="tag ok">Connected</span>{% endif %}</h2>
+    <table class="small">
+      <tr><td class="muted">Address</td><td>{{ c.t.ip }}:{{ c.t.port }} · user {{ c.t.username }} · section [terminal.{{ c.t.key }}]</td></tr>
+      {% if c.info %}<tr><td class="muted">Model / serial</td><td>{{ c.info.model }} · {{ c.info.serial }}</td></tr>
+      <tr><td class="muted">Firmware</td><td>{{ c.info.firmware }}</td></tr>{% endif %}
+      <tr><td class="muted">Clock</td><td>terminal {{ c.time.localTime[:19].replace('T', ' ') if c.time else '–' }} · server {{ pc_time }}</td></tr>
+      <tr><td class="muted">Event polling</td><td>{% if c.poll.online %}<span class="tag ok">OK</span> {{ c.poll.last_ok }}{% elif c.poll.online == False %}<span class="tag bad">Failing</span>{% else %}starting…{% endif %}</td></tr>
+      <tr><td class="muted">Vendors saved</td><td>{{ sync.get((c.t.key, 'ok'), 0) }} OK · {{ sync.get((c.t.key, 'failed'), 0) }} failed</td></tr>
+    </table>
+    {% if c.err %}<div class="flash error small" style="margin-top:10px">{{ c.err }}</div>{% endif %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <form method="post" action="{{ url_for('terminal_sync_time', key=c.t.key) }}">{{ csrf_field() }}<button class="btn ghost sm">Set clock to server time</button></form>
+      <form action="{{ url_for('terminal_check', key=c.t.key) }}" style="display:flex;gap:6px">
+        <input name="vid" placeholder="Vendor ID" maxlength="4" style="width:110px" required><button class="btn ghost sm">Check vendor</button></form>
+      <form method="post" action="{{ url_for('terminal_clean', key=c.t.key) }}" data-confirm="Delete every person on {{ c.t.name }} that is not a vendor in this system (e.g. old test entries)?">{{ csrf_field() }}<button class="btn red sm">Remove unknown persons</button></form>
+    </div>
+  </div>
+{% else %}
+  <div class="panel"><div class="flash error">No terminals in config.ini. Add [terminal.desk] and [terminal.gate] sections.</div></div>
+{% endfor %}
+</div>
+
+<div class="grid2" style="gap:16px;margin-top:16px">
+  <div class="panel">
+    <h2>All terminals</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <form method="post" action="{{ url_for('terminals_resync') }}" data-confirm="Send every vendor (photo, dates, hours) to all terminals again?">{{ csrf_field() }}<button class="btn ghost">Re-send all vendors</button></form>
+      <form method="post" action="{{ url_for('terminals_housekeeping') }}">{{ csrf_field() }}<button class="btn ghost">Run expiry check + retry now</button></form>
+    </div>
+    <h2 style="margin-top:16px">Rules (config.ini [rules])</h2>
+    <table class="small">
+      <tr><td class="muted">Check-in opens before start time</td><td>{{ rules.checkin_early_minutes }} min</td></tr>
+      <tr><td class="muted">Overstay alert after end time</td><td>{{ rules.overstay_grace_minutes }} min</td></tr>
+      <tr><td class="muted">Minimum time before face check-out</td><td>{{ rules.checkout_min_minutes }} min after card issue</td></tr>
+      <tr><td class="muted">Gate opens only after card issue</td><td>{{ rules.gate_requires_checkin }}</td></tr>
+      <tr><td class="muted">Gate enforces daily hours</td><td>{{ rules.gate_daily_hours or 'true' }}</td></tr>
+    </table>
+    {% if https %}
+    <h2 style="margin-top:16px">HTTPS certificate</h2>
+    <p class="small">Valid until {{ cert_until }} for: {{ cert_names|join(', ') }}.
+      <a href="{{ url_for('cert_download') }}">Download</a> and install it on each desk PC once (setup guide, part D).</p>
+    {% endif %}
+    <p class="small muted">Settings file: {{ config_path }}</p>
+  </div>
+  <div class="panel">
+    <h2>Recent raw events</h2>
+    <div style="max-height:420px;overflow:auto"><table class="small">
+      <thead><tr><th>Time</th><th>Terminal</th><th>Code</th><th>Person</th><th>Outcome</th></tr></thead>
+      {% for e in events %}
+      <tr><td>{{ e.event_time[5:] }}</td><td>{{ term_names.get(e.terminal, e.terminal) }}</td>
+        <td><span class="tag {{ 'ok' if e.kind == 'pass' else 'bad' }}">{{ e.minor }}</span></td>
+        <td>{{ e.employee_no or '–' }} {{ e.vname or '' }}</td><td>{{ e.outcome or '' }}</td></tr>
+      {% else %}<tr><td colspan="5" class="muted">No events received yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

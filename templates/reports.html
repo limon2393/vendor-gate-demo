@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Register · {{ site_name }}{% endblock %}
+{% block body %}
+<h1>Vendor register</h1>
+<form class="toolbar">
+  <label style="margin:0">From</label><input type="date" name="from" value="{{ d_from }}" style="min-width:0">
+  <label style="margin:0">To</label><input type="date" name="to" value="{{ d_to }}" style="min-width:0">
+  <select name="company"><option value="">All companies</option>
+    {% for c in companies %}<option value="{{ c.id }}" {{ 'selected' if company == c.id }}>{{ c.name }}</option>{% endfor %}</select>
+  <button class="btn ghost">Show</button>
+  <span class="spacer"></span>
+  <a class="btn" href="{{ url_for('reports_export', **{'from': d_from, 'to': d_to, 'company': company or ''}) }}">Download Excel</a>
+</form>
+<div class="panel" style="padding:0;overflow-x:auto">
+<table>
+  <thead><tr><th>Date</th><th>ID</th><th>Vendor</th><th>GP employee</th><th>Check-in</th><th>Card</th><th>Gate</th><th>Check-out</th><th>Returned</th><th>Status</th></tr></thead>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.visit_date }}</td>
+    <td><span class="vid">{{ r.vid }}</span></td>
+    <td><b>{{ r.name }}</b><div class="muted small">{{ r.company }}{% if r.phone %} · {{ r.phone }}{% endif %}</div>{% if r.location %}<div class="locline">{{ r.location }}{% if r.floors %} · {{ r.floors }}{% endif %}</div>{% endif %}</td>
+    <td class="small">{{ r.gp_emp_name }}</td>
+    <td>{{ r.checkin_at[11:16] }} <span class="tag {{ 'ok' if r.checkin_method == 'face' else 'info' }}">{{ r.checkin_method }}</span>
+      {% if r.note %}<div class="muted small">{{ r.note }}</div>{% endif %}</td>
+    <td><b>{{ r.card_no or '–' }}</b><div class="muted small">{{ (r.card_issued_at or '')[11:16] }} {{ r.card_issued_by or '' }}</div></td>
+    <td class="small">{{ (r.gate_entry_at or '')[11:16] or '–' }}</td>
+    <td class="small">{{ (r.checkout_scan_at or '')[11:16] }} {% if r.checkout_method %}<span class="tag {{ 'ok' if r.checkout_method == 'face' else 'bad' }}">{{ r.checkout_method.replace('_', ' ') }}</span>{% endif %}</td>
+    <td class="small">{{ (r.returned_at or '')[11:16] }}<div class="muted">{{ r.returned_by or '' }}</div></td>
+    <td>{% if r.status == 'closed' and not r.card_missing %}<span class="tag ok">Returned</span>{% elif r.status == 'closed' %}{% elif r.status in ('onsite', 'checkout') %}<span class="tag warn">Card out</span>
+      {% elif r.status == 'waiting' %}<span class="tag info">Waiting</span>{% else %}<span class="tag grey">Cancelled</span>{% endif %}
+      {% if r.overstay %}<span class="tag bad">Overstay</span>{% endif %}
+      {% if r.card_missing %}<span class="tag bad">Card not returned</span>{% if r.card_recovered_at %} <span class="tag ok">recovered {{ r.card_recovered_at[:10] }}</span>{% endif %}{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10"><div class="empty">No visits in this period.</div></td></tr>
+  {% endfor %}
+</table>
+</div>
+<p class="muted small">{{ rows|length }} entries</p>
+{% endblock %}

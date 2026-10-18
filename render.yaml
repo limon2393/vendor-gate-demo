@@ -1,0 +1,25 @@
+# Render Blueprint - Vendor Gate DEMO with simulated terminals (free plan).
+# Render: New > Blueprint > pick this repository. It asks for the three passwords once.
+services:
+  - type: web
+    name: vendor-gate-demo
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    startCommand: python deploy/run_demo.py
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: TZ
+        value: Asia/Dhaka
+      - key: DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_BOSS_PASSWORD
+        sync: false
+      - key: DEMO_DESK_PASSWORD
+        sync: false
+      - key: VG_SECRET_KEY
+        generateValue: true

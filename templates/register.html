@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Register / renew · {{ site_name }}{% endblock %}
+{% block body %}
+<div class="lookup">
+  <h1>{{ 'Pre-register or renew a vendor' if is_admin else 'On-spot registration / renew access' }}</h1>
+  <div class="panel">
+    <div class="lookup-grid">
+      <div class="field ac">
+        <label for="lphone">Contact number</label>
+        <input id="lphone" placeholder="01711234567" autocomplete="off" inputmode="tel" maxlength="20"
+               role="combobox" aria-expanded="false" aria-controls="lphone-list">
+        <div class="ac-list" id="lphone-list" role="listbox"></div>
+      </div>
+      <div class="field ac">
+        <label for="lwho">Vendor name / NID</label>
+        <input id="lwho" placeholder="Name or NID number" autocomplete="off" maxlength="60"
+               role="combobox" aria-expanded="false" aria-controls="lwho-list">
+        <div class="ac-list" id="lwho-list" role="listbox"></div>
+      </div>
+    </div>
+    <div id="lresults"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='register.js') }}"></script>{% endblock %}

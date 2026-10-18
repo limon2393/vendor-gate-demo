@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Check {{ vid }} · {{ t.name }}{% endblock %}
+{% block body %}
+<h1>{{ t.name }} — vendor {{ vid }}</h1>
+<p><a href="{{ url_for('terminals_page') }}">← Terminals</a></p>
+<pre class="panel" style="white-space:pre-wrap;font-size:13px;overflow:auto">{{ text }}</pre>
+{% endblock %}
