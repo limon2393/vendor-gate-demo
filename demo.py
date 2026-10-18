@@ -117,7 +117,7 @@ def seed():
                 "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (vid, name, db.make_label(name, nid, vid), nid, cos.get(company), phone,
                  resp[0] if resp else "", resp[1] if resp else "", cos.get(resp[2]) if resp else None,
-                 "Farhana Islam", "GP7788", "01922334455", locs.get(loc), floors,
+                 "GP-Test Name", "GP7788", "017123456789", locs.get(loc), floors,
                  start.isoformat(), end.isoformat(), "06:00", "23:30", "Demo data",
                  "active" if days >= 0 else "expired", db.now_str(), "demo", db.now_str(), "demo"))
             made.append((c.execute("SELECT id FROM vendors WHERE vid=?", (vid,)).fetchone()[0], vid))
