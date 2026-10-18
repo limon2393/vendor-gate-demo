@@ -210,3 +210,12 @@ header.top nav a.demo-link { color: #ffd98a; }
 .chip-all span { font-weight: 600; border-style: dashed; }
 .chip-all input:checked + span { background: var(--teal); border-color: var(--teal); color: #fff; border-style: solid; }
 .chip.covered span { background: var(--teal-bg); border-color: #b9dfe2; color: var(--teal); opacity: .75; cursor: default; }
+/* menu: never a scroll bar - compact on laptops, wraps to a second line if still too wide */
+header.top { height: auto; min-height: 56px; padding-top: 6px; padding-bottom: 6px; }
+header.top nav { flex-wrap: wrap; overflow: visible; row-gap: 2px; }
+@media (max-width: 1600px) {
+  header.top { gap: 14px; }
+  header.top nav a { padding: 7px 8px; font-size: 13.5px; }
+  header.top .logo small { display: none; }
+  header.top .who span { display: none; }
+}
