@@ -15,11 +15,11 @@
   <nav>
     {% if is_admin %}<a href="{{ url_for('admin_home') }}" class="{{ 'on' if p == '/admin' }}">Control room</a>{% endif %}
     <a href="{{ url_for('desk') }}" class="{{ 'on' if p == '/desk' }}">Security desk</a>
-    <a href="{{ url_for('register') }}" class="{{ 'on' if p == '/register' or p == '/vendors/new' }}">{{ 'Register / renew' if not is_admin else 'Pre-register / renew' }}</a>
+    <a href="{{ url_for('register') }}" class="{{ 'on' if p == '/register' or p == '/vendors/new' }}">{{ 'Register / renew' if not is_admin else 'Pre-register' }}</a>
     <a href="{{ url_for('vendors') }}" class="{{ 'on' if p.startswith('/vendors') and p != '/vendors/new' }}">Vendors</a>
     {% if demo %}<a href="{{ url_for('demo_page') }}" class="demo-link {{ 'on' if p == '/demo' }}">Demo terminals</a>{% endif %}
     {% if is_admin %}
-    <a href="{{ url_for('companies') }}" class="{{ 'on' if p.startswith('/companies') }}">Companies &amp; limits</a>
+    <a href="{{ url_for('companies') }}" class="{{ 'on' if p.startswith('/companies') }}">Company List</a>
     <a href="{{ url_for('locations') }}" class="{{ 'on' if p.startswith('/locations') }}">Locations</a>
     <a href="{{ url_for('reports') }}" class="{{ 'on' if p.startswith('/reports') }}">Reports</a>
     <a href="{{ url_for('users') }}" class="{{ 'on' if p.startswith('/users') }}">Users</a>
