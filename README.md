@@ -1,4 +1,4 @@
-# Vendor Gate v3 — setup and operating guide
+# Vendor Gate — setup and operating guide
 
 Vendor registration, face check-in / check-out at the security desk, card issue with company limits,
 and face access at the vendor gate. Two Hikvision DS-K5671 face terminals, one server, any browser.
